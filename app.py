@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 from ai_processor import analyze_with_gemini, AIConfigurationError, AIAnalysisError
 DB_PATH = ROOT / "briefready.db"
-HOST, PORT = "127.0.0.1", 8000
+HOST = "0.0.0.0"
+PORT = int(os.environ.get("PORT", 8000))
 SESSION_DAYS = 7
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
