@@ -1,0 +1,170 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>BriefReady Dashboard</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <!-- HEADER SECTION -->
+    <header class="topbar">
+
+        <a class="brand" href="/">
+            Brief<span>Ready</span>
+        </a>
+
+        <span class="top-note">
+            {{ user_email }} ·
+            <a href="/logout">Log out</a>
+        </span>
+
+    </header>
+
+
+    <!-- MAIN CONTAINER -->
+    <main class="container">
+
+        <!-- HERO / WELCOME SECTION -->
+        <section class="hero">
+
+            <div class="eyebrow">
+                YOUR DASHBOARD
+            </div>
+
+            <h1>
+                Welcome to BriefReady 
+            </h1>
+
+            <p>
+                Understand your client's message and turn it into a clear project plan. Just follow these three simple steps.
+            </p>
+
+            <div class="trust-row">
+
+                <span>1. Paste request</span>
+
+                <span>2. Analyze with Gemini</span>
+
+                <span>3. Review your result</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- CLIENT MESSAGE INPUT SECTION -->
+        <section class="panel input-panel">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <div class="step">
+                        START HERE
+                    </div>
+
+                    <h2>
+                        Paste your client's message
+                    </h2>
+
+                </div>
+
+                <span class="chip">
+                    One request at a time
+                </span>
+
+            </div>
+
+            <form action="/review" method="post">
+
+                <label for="request">
+                    Client message
+                </label>
+
+                <textarea
+                    id="request"
+                    name="request"
+                    maxlength="12000"
+                    required
+                    placeholder="Example: I need a modern website for my business with a home page, services page and contact form. It should be ready next month."
+                >{{ request }}</textarea>
+
+                <div class="form-bottom">
+
+                    <small>
+                        Tip: Paste the complete message for a better review.
+                    </small>
+
+                    <button type="submit">
+                        Analyze Request →
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- ANALYSIS RESULTS SECTION -->
+        {{ results }}
+
+
+        <!-- SAVED PROJECTS SECTION -->
+        <section class="panel saved-panel">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <div class="step">
+                        YOUR WORK
+                    </div>
+
+                    <h2>
+                        Saved Projects
+                    </h2>
+
+                </div>
+
+                <span class="chip">
+                    Private to your account
+                </span>
+
+            </div>
+
+            <p class="muted">
+                Open a previous project to see its analysis.
+            </p>
+
+            <ul class="saved-list">
+                {{ saved_projects }}
+            </ul>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER SECTION -->
+    <footer>
+
+        <strong>
+            BriefReady
+        </strong>
+
+        <span>
+            Clear requirements. Better project conversations.
+        </span>
+
+    </footer>
+
+</body>
+</html>
