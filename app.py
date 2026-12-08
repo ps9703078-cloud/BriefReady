@@ -6,7 +6,8 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse, urlencode
 from pathlib import Path
 from html import escape
-import sqlite3, os, re, json, secrets, hashlib, hmac, time
+import sqlite3, os, re, json, secrets, hashlib, hmac, time, smtplib, ssl
+from email.message import EmailMessage
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode as url_encode
 from dotenv import load_dotenv
@@ -21,8 +22,10 @@ SESSION_DAYS = 7
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", f"http://127.0.0.1:{PORT}/auth/google/callback")
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
-RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 
 
 def db():
@@ -67,45 +70,17 @@ def valid_email(email):
 
 
 def send_verification_code(email, code):
-    """Send the signup verification code through the Resend HTTPS API."""
-    if not RESEND_API_KEY:
-        raise RuntimeError("Email service is not configured. Add RESEND_API_KEY in Render Environment Variables.")
-    if not RESEND_FROM_EMAIL:
-        raise RuntimeError("Email sender is not configured. Add RESEND_FROM_EMAIL in Render Environment Variables.")
-
-    payload = {
-        "from": RESEND_FROM_EMAIL,
-        "to": [email],
-        "subject": "Your BriefReady verification code",
-        "text": (
-            f"Your BriefReady verification code is {code}.\n\n"
-            "It expires in 10 minutes. If you did not request this, ignore this email."
-        ),
-    }
-    request = Request(
-        "https://api.resend.com/emails",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {RESEND_API_KEY}",
-            "Content-Type": "application/json",
-            "User-Agent": "BriefReady/1.0",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=20) as response:
-            result = json.loads(response.read().decode("utf-8"))
-        if not result.get("id"):
-            raise RuntimeError("Email provider did not confirm the message was accepted.")
-    except Exception as exc:
-        # Do not expose the API key or provider request headers to the user.
-        detail = str(exc)
-        if hasattr(exc, "read"):
-            try:
-                detail = exc.read().decode("utf-8", "replace")
-            except Exception:
-                pass
-        raise RuntimeError(f"Could not send verification email: {detail[:500]}") from None
+    if not (SMTP_USER and SMTP_PASSWORD):
+        raise RuntimeError("Email verification is not configured yet. Add SMTP_USER and SMTP_PASSWORD in the setup instructions.")
+    msg = EmailMessage()
+    msg["Subject"] = "Your BriefReady verification code"
+    msg["From"] = SMTP_USER
+    msg["To"] = email
+    msg.set_content(f"Your BriefReady verification code is {code}. It expires in 10 minutes. If you did not request this, ignore this email.")
+    context = ssl.create_default_context()
+    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=context, timeout=20) as server:
+        server.login(SMTP_USER, SMTP_PASSWORD)
+        server.send_message(msg)
 
 
 def new_session(user_id):
@@ -158,7 +133,7 @@ def login_page(message=""):
 
 
 def register_page(message=""):
-    body = '''<form method="post" action="/register"><label>Email address</label><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"><label>Create password</label><input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><button type="submit" class="wide-btn">Create account</button></form><div class="auth-links"><a href="/login">Already have an account? Log in</a></div><p class="muted small">A 6-digit verification code will be sent to your email.</p>'''
+    body = '''<form method="post" action="/register"><label>Email address</label><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"><label>Create password</label><input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><button type="submit" class="wide-btn">Create account</button></form><div class="auth-links"><a href="/login">Already have an account? Log in</a></div><p class="muted small">A verification code will be sent to your email. Email sending must be configured by the site owner.</p>'''
     return render_auth("Create your account", body, message)
 
 
